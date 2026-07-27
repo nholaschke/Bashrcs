@@ -1,0 +1,25 @@
+# How it works in shell and examples
+# Default — shows 10 newest tags
+# docker_tags solidnerd/bookstack
+
+# Custom count
+# docker_tags solidnerd/bookstack 5
+
+# Any other repo
+# docker_tags nginx
+# docker_tags linuxserver/bookstack 15
+
+docker_tags() {
+  local repo="${1:?Usage: docker_tags <user/repository> [count]}"
+  local count="${2:-10}"
+  curl -s "https://hub.docker.com/v2/repositories/${repo}/tags?page_size=100" \
+    | python3 -c "
+import sys, json
+data = json.load(sys.stdin)
+if 'message' in data:
+    print(f'Error: {data[\"message\"]}')
+    sys.exit(1)
+tags = sorted(data['results'], key=lambda t: t['tag_last_pushed'], reverse=True)
+for tag in tags[:${count}]:
+    print(f\"{tag['tag_last_pushed'][:10]}  {tag['name']}\")"
+}
